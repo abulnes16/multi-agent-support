@@ -3,17 +3,21 @@ from .provider import TicketProvider
 from .github_provider import GitHubTicketProvider
 from .sheets_provider import GoogleSheetsTicketProvider
 
+
 class TicketManager:
+    """Strategy manager that selects the ticket provider by category."""
+
     def __init__(self):
-        self._providers: Dict[str, TicketProvider] = {
-            "technical": GitHubTicketProvider(),
-            "billing": GoogleSheetsTicketProvider()
-        }
-        
+        # TODO (Section 6): Register "technical" -> GitHubTicketProvider() and "billing" -> GoogleSheetsTicketProvider().
+        self._providers: Dict[str, TicketProvider] = {}
+
     def get_provider(self, category: str) -> TicketProvider:
         """Get the appropriate provider for the category, defaulting to GitHub."""
-        return self._providers.get(category, self._providers["technical"])
-        
-    def create_ticket(self, ticket_id: str, subject: str, description: str, priority: str, category: str) -> Dict[str, Any]:
-        provider = self.get_provider(category)
-        return provider.create_ticket(ticket_id, subject, description, priority)
+        # TODO (Section 6): Return provider matching category or default to "technical".
+        raise NotImplementedError("TODO (Section 6): Implement TicketManager.get_provider")
+
+    def create_ticket(
+        self, ticket_id: str, subject: str, description: str, priority: str, category: str
+    ) -> Dict[str, Any]:
+        # TODO (Section 6): Resolve provider via get_provider(category) and delegate create_ticket.
+        raise NotImplementedError("TODO (Section 6): Implement TicketManager.create_ticket")
