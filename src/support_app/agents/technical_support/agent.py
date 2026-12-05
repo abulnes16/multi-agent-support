@@ -2,10 +2,9 @@
 
 from google.adk.agents import LlmAgent
 from ...tools.create_ticket import create_ticket
-from google.adk.models import Gemini
-from google.genai import types
+from ...models import get_resilient_model
 
-MODEL_NAME = "gemini-flash-latest"
+MODEL_NAME = "gemini-2.5-flash"
 AGENT_NAME = "technical_support"
 AGENT_DESCRIPTION = (
     "Specialized technical support agent for software issues. "
@@ -35,13 +34,7 @@ Cuando crees un ticket, usa:
 
 technical_support_agent = LlmAgent(
     name=AGENT_NAME,
-    model=Gemini(
-      model=MODEL_NAME, 
-      retry_options=types.HttpRetryOptions(
-          attempts=5, 
-          initial_delay=1
-        )
-      ),
+    model=get_resilient_model(),
     description=AGENT_DESCRIPTION,
     instruction=AGENT_INSTRUCTION,
     tools=[create_ticket],

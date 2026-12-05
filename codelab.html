@@ -1,0 +1,2300 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Filtering 8 Layer Errors: Building your first agent in ADK</title>
+  <style>
+    :root {
+      --bg-page: #f8f9fa;
+      --bg-surface: #ffffff;
+      --bg-surface-alt: #f1f3f4;
+      --bg-sidebar: #ffffff;
+      --bg-code: #1e222a;
+      --bg-code-header: #282c34;
+      --text-primary: #202124;
+      --text-secondary: #5f6368;
+      --text-code: #e6edf3;
+      --border-color: #dadce0;
+      --accent-blue: #1a73e8;
+      --accent-blue-soft: #e8f0fe;
+      --accent-blue-hover: #1557b0;
+      --accent-green: #1e8e3e;
+      --accent-green-soft: #e6f4ea;
+      --accent-amber: #b06000;
+      --accent-amber-soft: #fef7e0;
+      --accent-red: #c5221f;
+      --accent-red-soft: #fce8e6;
+      --accent-purple: #7627bb;
+      --accent-purple-soft: #f3e8fd;
+      --shadow-card: 0 1px 2px rgba(60, 64, 67, 0.12), 0 2px 6px rgba(60, 64, 67, 0.08);
+      --shadow-header: 0 1px 3px rgba(60, 64, 67, 0.12);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --sidebar-width: 300px;
+      --header-height: 64px;
+      --font-sans: 'Google Sans', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg-page: #131517;
+      --bg-surface: #1e2024;
+      --bg-surface-alt: #282b30;
+      --bg-sidebar: #181a1d;
+      --bg-code: #0d1117;
+      --bg-code-header: #161b22;
+      --text-primary: #e8eaed;
+      --text-secondary: #9aa0a6;
+      --text-code: #e6edf3;
+      --border-color: #3c4043;
+      --accent-blue: #8ab4f8;
+      --accent-blue-soft: rgba(138, 180, 248, 0.14);
+      --accent-blue-hover: #aecbfa;
+      --accent-green: #81c995;
+      --accent-green-soft: rgba(129, 201, 149, 0.14);
+      --accent-amber: #fdd663;
+      --accent-amber-soft: rgba(253, 214, 99, 0.12);
+      --accent-red: #f28b82;
+      --accent-red-soft: rgba(242, 139, 130, 0.14);
+      --accent-purple: #c58af9;
+      --accent-purple-soft: rgba(197, 138, 249, 0.14);
+      --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.35);
+      --shadow-header: 0 1px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--header-height);
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      box-shadow: var(--shadow-header);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      z-index: 100;
+      gap: 16px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .menu-btn {
+      display: none;
+      background: transparent;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      color: var(--text-primary);
+      width: 38px;
+      height: 38px;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue);
+      font-weight: 600;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
+    }
+
+    .topbar-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin: 0;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .duration-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      background: var(--bg-surface-alt);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+
+    .icon-btn {
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent-blue);
+    }
+
+    /* Progress Bar */
+    .progress-track {
+      position: fixed;
+      top: var(--header-height);
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--border-color);
+      z-index: 99;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent-blue);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    /* Layout Shell */
+    .shell {
+      display: flex;
+      padding-top: calc(var(--header-height) + 3px);
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-width);
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-color);
+      position: fixed;
+      top: calc(var(--header-height) + 3px);
+      bottom: 0;
+      left: 0;
+      display: flex;
+      flex-direction: column;
+      z-index: 90;
+      transition: transform 0.25s ease;
+    }
+
+    .sidebar-header {
+      padding: 16px 20px 12px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .step-list {
+      list-style: none;
+      margin: 0;
+      padding: 12px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      text-align: left;
+      background: transparent;
+      width: 100%;
+      color: inherit;
+      font-family: inherit;
+    }
+
+    .step-item:hover {
+      background: var(--bg-surface-alt);
+    }
+
+    .step-item.active {
+      background: var(--accent-blue-soft);
+      border-color: rgba(26, 115, 232, 0.25);
+    }
+
+    .step-circle {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .step-item.active .step-circle {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: #ffffff;
+    }
+
+    html[data-theme="dark"] .step-item.active .step-circle {
+      color: #131517;
+    }
+
+    .step-item.completed:not(.active) .step-circle {
+      background: var(--accent-green-soft);
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+    }
+
+    .step-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .step-item-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+      line-height: 1.35;
+      margin-bottom: 2px;
+    }
+
+    .step-item.active .step-item-title {
+      font-weight: 600;
+      color: var(--accent-blue);
+    }
+
+    .step-item-time {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .sidebar-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .reset-btn {
+      background: transparent;
+      border: none;
+      color: var(--accent-blue);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+
+    .reset-btn:hover {
+      background: var(--accent-blue-soft);
+    }
+
+    /* Main Content */
+    .main {
+      margin-left: var(--sidebar-width);
+      flex: 1;
+      padding: 32px 24px 96px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .step-card {
+      width: 100%;
+      max-width: 880px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 36px 40px;
+    }
+
+    .step-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .step-kicker {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-blue);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .step-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-duration-badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--bg-surface-alt);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .complete-toggle {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .complete-toggle.done {
+      background: var(--accent-green-soft);
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+    }
+
+    h1.step-title {
+      font-size: 28px;
+      line-height: 1.25;
+      margin: 0 0 20px;
+      color: var(--text-primary);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .step-body h2 {
+      font-size: 20px;
+      margin: 28px 0 12px;
+      color: var(--text-primary);
+      font-weight: 600;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .step-body h3 {
+      font-size: 17px;
+      margin: 20px 0 8px;
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .step-body p {
+      margin: 0 0 14px;
+      color: var(--text-primary);
+    }
+
+    .step-body ul, .step-body ol {
+      margin: 0 0 16px;
+      padding-left: 24px;
+    }
+
+    .step-body li {
+      margin-bottom: 8px;
+    }
+
+    .step-body code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: var(--bg-surface-alt);
+      color: var(--accent-purple);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    /* Callouts */
+    .callout {
+      border-left: 4px solid var(--accent-blue);
+      background: var(--accent-blue-soft);
+      padding: 14px 18px;
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      margin: 18px 0;
+    }
+
+    .callout.tip {
+      border-left-color: var(--accent-green);
+      background: var(--accent-green-soft);
+    }
+
+    .callout.warning {
+      border-left-color: var(--accent-amber);
+      background: var(--accent-amber-soft);
+    }
+
+    .callout.concept {
+      border-left-color: var(--accent-purple);
+      background: var(--accent-purple-soft);
+    }
+
+    .callout-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .callout .callout-title { color: var(--accent-blue); }
+    .callout.tip .callout-title { color: var(--accent-green); }
+    .callout.warning .callout-title { color: var(--accent-amber); }
+    .callout.concept .callout-title { color: var(--accent-purple); }
+
+    .callout p:last-child, .callout ul:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      margin: 18px 0;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      background: var(--bg-code);
+    }
+
+    .code-header {
+      background: var(--bg-code-header);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      gap: 12px;
+    }
+
+    .code-file {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #c9d1d9;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .lang-tag {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #8ab4f8;
+      flex-shrink: 0;
+    }
+
+    .copy-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #e6edf3;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .copy-btn.copied {
+      background: rgba(30, 142, 62, 0.35);
+      border-color: #81c995;
+      color: #81c995;
+    }
+
+    pre.code-pre {
+      margin: 0;
+      padding: 16px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text-code);
+      tab-size: 4;
+    }
+
+    /* Syntax Highlight Tokens */
+    .tok-kw { color: #ff7b72; font-weight: 500; }
+    .tok-str { color: #a5d6ff; }
+    .tok-cmt { color: #8b949e; font-style: italic; }
+    .tok-num { color: #79c0ff; }
+    .tok-fn { color: #d2a8ff; }
+    .tok-cls { color: #ffa657; }
+    .tok-dec { color: #ffa657; }
+    .tok-builtin { color: #79c0ff; }
+
+    /* Tables & Diagrams */
+    .info-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 14px;
+    }
+
+    .info-table th, .info-table td {
+      border: 1px solid var(--border-color);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .info-table th {
+      background: var(--bg-surface-alt);
+      font-weight: 600;
+    }
+
+    .diagram-box {
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin: 18px 0;
+      overflow-x: auto;
+      text-align: center;
+    }
+
+    /* Interactive Checkpoint Quiz */
+    .quiz-box {
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface-alt);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin: 22px 0 8px;
+    }
+
+    .quiz-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 8px;
+      color: var(--text-primary);
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .quiz-opt {
+      text-align: left;
+      padding: 10px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 14px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .quiz-opt:hover {
+      border-color: var(--accent-blue);
+    }
+
+    .quiz-opt.selected-correct {
+      border-color: var(--accent-green);
+      background: var(--accent-green-soft);
+      font-weight: 600;
+    }
+
+    .quiz-opt.selected-wrong {
+      border-color: var(--accent-red);
+      background: var(--accent-red-soft);
+    }
+
+    .quiz-feedback {
+      margin-top: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+
+    /* Bottom Fixed Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: var(--sidebar-width);
+      right: 0;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-color);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 80;
+    }
+
+    .bottom-nav-inner {
+      width: 100%;
+      max-width: 880px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .nav-btn {
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .nav-btn.secondary {
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+    }
+
+    .nav-btn.secondary:hover:not(:disabled) {
+      border-color: var(--accent-blue);
+    }
+
+    .nav-btn.primary {
+      background: var(--accent-blue);
+      border: 1px solid var(--accent-blue);
+      color: #ffffff;
+    }
+
+    html[data-theme="dark"] .nav-btn.primary {
+      color: #131517;
+    }
+
+    .nav-btn.primary:hover:not(:disabled) {
+      background: var(--accent-blue-hover);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .nav-status {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 85;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .menu-btn {
+        display: inline-flex;
+      }
+
+      .sidebar {
+        transform: translateX(-100%);
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .backdrop.open {
+        display: block;
+      }
+
+      .main {
+        margin-left: 0;
+        padding: 20px 14px 88px;
+      }
+
+      .step-card {
+        padding: 24px 20px;
+      }
+
+      .bottom-nav {
+        left: 0;
+        padding: 10px 14px;
+      }
+
+      .duration-pill {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="menuBtn" class="menu-btn" aria-label="Toggle step navigation">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+      <span class="brand-pill">ADK Codelab</span>
+      <h1 class="topbar-title">Filtering 8 Layer Errors: Building your first agent in ADK</h1>
+    </div>
+    <div class="topbar-right">
+      <span id="timeRemaining" class="duration-pill">1h 30m total</span>
+      <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="progress-track">
+    <div id="progressFill" class="progress-fill"></div>
+  </div>
+
+  <div id="backdrop" class="backdrop"></div>
+
+  <div class="shell">
+    <aside id="sidebar" class="sidebar" aria-label="Codelab steps">
+      <div class="sidebar-header">
+        <span>Codelab Outline (1h 30m)</span>
+        <span id="completionCounter">0/8</span>
+      </div>
+      <ul id="stepList" class="step-list"></ul>
+      <div class="sidebar-footer">
+        <span>Progress saved locally</span>
+        <button id="resetProgress" class="reset-btn" type="button">Reset</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <article id="stepCard" class="step-card"></article>
+    </main>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Step pagination">
+    <div class="bottom-nav-inner">
+      <button id="prevBtn" class="nav-btn secondary" type="button">
+        &larr; Previous
+      </button>
+      <span id="navStatus" class="nav-status">Step 1 of 8</span>
+      <button id="nextBtn" class="nav-btn primary" type="button">
+        Next &rarr;
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const STEPS = [
+      {
+        id: 1,
+        title: "Introduction & The Layer 8 Problem",
+        duration: 5,
+        body: `
+          <p>
+            In networking, the OSI model stops at Layer 7 (Application). Engineers jokingly call <strong>Layer 8</strong> the human user sitting behind the keyboard: vague bug reports like <em>"it is broken"</em>, billing questions sent to engineering channels, or missing account context.
+          </p>
+          <p>
+            At the same time, production LLM systems face real infrastructure failures—<code>429 RESOURCE_EXHAUSTED</code> rate limits or <code>503 UNAVAILABLE</code> spikes—that crash naive single-model bots right in front of the user.
+          </p>
+          <p>
+            In this 90-minute codelab built directly from this repository (<code>support-multi-agent-adk</code>), you will build a production-structured multi-agent support system using the <strong>Google Agent Development Kit (ADK)</strong>.
+          </p>
+
+          <div class="callout concept">
+            <div class="callout-title">Core Architecture Overview</div>
+            <p>
+              Instead of stuffing every prompt, routing rule, and external API call into one monolithic agent, we separate responsibilities into four clean layers:
+            </p>
+            <ul>
+              <li><strong>Agent Hierarchy:</strong> <code>support_assistant</code> (root) &rarr; <code>triage_agent</code> &rarr; <code>technical_support</code> / <code>billing_support</code>.</li>
+              <li><strong>Resilient Model Layer:</strong> A custom <code>ResilientModel(BaseLlm)</code> wrapping retries + multi-model fallback chains.</li>
+              <li><strong>Strategy Pattern Services:</strong> <code>TicketManager</code> routing tickets to GitHub Issues or Google Sheets via a <code>TicketProvider</code> protocol.</li>
+              <li><strong>Stateful Runtime:</strong> <code>ToolContext</code> state tracking + ADK <code>App</code> and <code>Runner</code> memory wiring.</li>
+            </ul>
+          </div>
+
+          <div class="diagram-box" aria-label="Multi-Agent Support System Architecture">
+            <svg viewBox="0 0 760 250" width="100%" style="max-width:740px;height:auto;" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#1a73e8" />
+                </marker>
+              </defs>
+              <rect x="16" y="95" width="110" height="54" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.5"/>
+              <text x="71" y="119" text-anchor="middle" font-size="13" font-weight="700" fill="#1557b0">Layer 8 User</text>
+              <text x="71" y="137" text-anchor="middle" font-size="11" fill="#5f6368">Query + Context</text>
+
+              <rect x="166" y="95" width="145" height="54" rx="8" fill="#ffffff" stroke="#1a73e8" stroke-width="1.5"/>
+              <text x="238" y="119" text-anchor="middle" font-size="13" font-weight="700" fill="#202124">support_assistant</text>
+              <text x="238" y="137" text-anchor="middle" font-size="11" fill="#5f6368">root_agent</text>
+
+              <rect x="352" y="95" width="130" height="54" rx="8" fill="#f3e8fd" stroke="#7627bb" stroke-width="1.5"/>
+              <text x="417" y="119" text-anchor="middle" font-size="13" font-weight="700" fill="#7627bb">triage_agent</text>
+              <text x="417" y="137" text-anchor="middle" font-size="11" fill="#5f6368">Layer 8 Filter</text>
+
+              <rect x="528" y="24" width="195" height="52" rx="8" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.5"/>
+              <text x="625" y="47" text-anchor="middle" font-size="13" font-weight="700" fill="#1e8e3e">technical_support</text>
+              <text x="625" y="64" text-anchor="middle" font-size="11" fill="#5f6368">GitHub Issues Provider</text>
+
+              <rect x="528" y="168" width="195" height="52" rx="8" fill="#fef7e0" stroke="#b06000" stroke-width="1.5"/>
+              <text x="625" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#b06000">billing_support</text>
+              <text x="625" y="208" text-anchor="middle" font-size="11" fill="#5f6368">Google Sheets Provider</text>
+
+              <rect x="166" y="192" width="316" height="40" rx="8" fill="#f1f3f4" stroke="#5f6368" stroke-dasharray="4 3" stroke-width="1.2"/>
+              <text x="324" y="216" text-anchor="middle" font-size="12" font-weight="600" fill="#202124">ResilientModel: 2.5-flash &rarr; 2.0-flash &rarr; 1.5-flash</text>
+
+              <line x1="126" y1="122" x2="164" y2="122" stroke="#1a73e8" stroke-width="1.6" marker-end="url(#arrow)"/>
+              <line x1="311" y1="122" x2="350" y2="122" stroke="#1a73e8" stroke-width="1.6" marker-end="url(#arrow)"/>
+              <line x1="482" y1="108" x2="526" y2="54" stroke="#1a73e8" stroke-width="1.6" marker-end="url(#arrow)"/>
+              <line x1="482" y1="136" x2="526" y2="190" stroke="#1a73e8" stroke-width="1.6" marker-end="url(#arrow)"/>
+            </svg>
+          </div>
+
+          <h2>Prerequisites</h2>
+          <ul>
+            <li><strong>Python 3.10+</strong> (tested in this repository with Python 3.14 and <code>google-adk==2.6.3</code>).</li>
+            <li>A <strong>Google AI / Gemini API Key</strong> (<code>GOOGLE_API_KEY</code>).</li>
+            <li>A <strong>GitHub Personal Access Token</strong> and repository slug for technical tickets.</li>
+            <li>A <strong>Google Cloud Service Account</strong> JSON file (<code>google_credentials.json</code>) with Sheets API enabled for billing tickets.</li>
+          </ul>
+        `,
+        quiz: {
+          question: "Quick Check: Why do we separate triage, technical support, and billing support into distinct ADK agents?",
+          options: [
+            "Because ADK forbids an agent from having more than one tool.",
+            "To enforce Single Responsibility: each agent has focused instructions, clean routing descriptions, and isolated behavior.",
+            "To make the console print fewer log lines."
+          ],
+          correctIndex: 1,
+          explanation: "Separating agents applies the Single Responsibility Principle: each specialist stays focused and maintainable, while the triage agent filters and routes Layer 8 ambiguity."
+        }
+      },
+      {
+        id: 2,
+        title: "Project Structure & Environment Setup",
+        duration: 10,
+        body: `
+          <p>
+            Before writing agent code, let's inspect the directory layout and understand how dependencies and credentials are organized cleanly across the repository.
+          </p>
+
+          <h2>Repository Directory Layout</h2>
+          <p>
+            Notice how the codebase follows clean modular boundaries inside <code>src/support_app/</code>:
+          </p>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-file">Project Tree</span>
+              <span class="lang-tag">text</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre class="code-pre" data-lang="text">support-multi-agent-adk/
+├── .env                          # GitHub &amp; Google Sheets configuration
+├── google_credentials.json       # Service account key for Sheets API
+├── requirements.txt              # Pinned runtime dependencies
+├── tests/
+│   └── test_resilient_model.py   # Async unit tests with MockLlm
+└── src/support_app/
+    ├── app.py                    # ADK App &amp; Runner wiring
+    ├── models/
+    │   ├── __init__.py
+    │   └── resilient_model.py    # Retries + Fallback chain (BaseLlm)
+    ├── agents/
+    │   ├── root_agent.py         # support_assistant entry point
+    │   ├── triage_agent/         # Layer 8 intent filter + .env
+    │   ├── technical_support/    # Technical specialist + .env
+    │   └── billing_support/      # Billing specialist + .env
+    ├── tools/
+    │   └── create_ticket.py      # ADK tool using ToolContext state
+    └── services/tickets/
+        ├── provider.py           # TicketProvider Protocol
+        ├── github_provider.py    # GitHub Issues REST adapter
+        ├── sheets_provider.py    # Google Sheets gspread adapter
+        └── manager.py            # Strategy selector (TicketManager)</pre>
+          </div>
+
+          <h2>1. Create Virtual Environment &amp; Install Dependencies</h2>
+          <p>
+            The repository pins <code>google-adk==2.6.3</code>, <code>google-genai==2.17.0</code>, <code>gspread==6.2.1</code>, <code>requests==2.34.2</code>, and <code>python-dotenv==1.2.2</code> in <code>requirements.txt</code>.
+          </p>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-file">Terminal</span>
+              <span class="lang-tag">bash</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre class="code-pre" data-lang="bash">python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt</pre>
+          </div>
+
+          <h2>2. Configure Root &amp; Agent Environment Variables</h2>
+          <p>
+            External ticket integrations read their secrets from the root <code>.env</code> file, while ADK's local runner loads model API keys from the agent directory's <code>.env</code>.
+          </p>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-file">.env</span>
+              <span class="lang-tag">env</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre class="code-pre" data-lang="env"># GitHub Configuration (Technical Tickets)
+GITHUB_TOKEN=your_github_personal_access_token
+GITHUB_REPO=your_github_username/your_repository_name
+
+# Google Sheets Configuration (Billing Tickets)
+GOOGLE_SHEET_ID=your_google_spreadsheet_id</pre>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-file">src/support_app/agents/triage_agent/.env</span>
+              <span class="lang-tag">env</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre class="code-pre" data-lang="env">GOOGLE_GENAI_USE_ENTERPRISE=FALSE
+GOOGLE_API_KEY=your_gemini_api_key</pre>
+          </div>
+
+          <div class="callout warning">
+            <div class="callout-title">Security Note</div>
+            <p>
+              Never commit <code>.env</code> or <code>google_credentials.json</code> to version control. Ensure both remain listed in <code>.gitignore</code> and share your target Google Spreadsheet with the service account email inside <code>google_credentials.json</code> with <strong>Editor</strong> permissions.
+            </p>
+          </div>
+        `
+      },
+      {
+        id: 3,
+        title: "Resilient Foundations: Retries & Model Fallbacks",
+        duration: 15,
+        body: `
+          <p>
+            When running agents in a live workshop or production app, you will inevitably hit transient model errors such as <code>503 UNAVAILABLE (high demand)</code> or <code>429 RESOURCE_EXHAUSTED</code>.
+          </p>
+
+          <div class="callout concept">
+            <div class="callout-title">Concept: Why Single-Model Retries Are Not Enough</div>
+            <p>
+              ADK's <code>Gemini(..., retry_options=types.HttpRetryOptions(...))</code> retries the <strong>exact same model</strong> using exponential backoff. If <code>gemini-2.5-flash</code> is experiencing a regional demand spike, retrying it 5 times still throws an unhandled exception.
+            </p>
+            <p>
+              Furthermore, swallowing errors silently is an <strong>anti-pattern</strong>: errors are critical observability signals. Instead, we log warnings cleanly and fail over to an ordered chain of backup models!
+            </p>
+          </div>
+
+          <h2>How ResilientModel Works</h2>
+          <p>
+            By subclassing ADK's <code>BaseLlm</code> (from <code>google.adk.models</code>), <code>ResilientModel</code> acts as a transparent proxy that any <code>LlmAgent</code> accepts directly via its <code>model=</code> parameter:
+          </p>
+          <ol>
+            <li><strong>Per-Candidate Retries:</strong> Each <code>Gemini</code> instance gets <code>HttpRetryOptions</code> with exponential backoff and jitter for transient codes (<code>408, 429, 500, 502, 503, 504</code>).</li>
+            <li><strong>Isolated Request Copy:</strong> Before calling each candidate, we run <code>llm_request.model_copy(deep=True)</code> and rewrite <code>req.model = sub_model.model</code> so mutations never leak across attempts.</li>
+            <li><strong>Pre-Yield vs. Mid-Stream Guard:</strong> If an error occurs <em>before</em> any chunk is yielded (<code>has_yielded == False</code>), we log a warning and fall back to the next model. If streaming already began (<code>has_yielded == True</code>), we re-raise to avoid stitching two different model outputs together.</li>
+            <li><strong>Graceful Degradation:</strong> If every model in the chain fails, we log an error and yield a polite Spanish <code>LlmResponse</code> with <code>FinishReason.STOP</code>.</li>
+          </ol>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-file">src/support_app/models/resilient_model.py</span>
+              <span class="lang-tag">python</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre class="code-pre" data-lang="python">"""Resilient LLM model with automatic retries and fallback models."""
+
+from collections.abc import AsyncGenerator
+import logging
+from typing import Optional
+
+from google.adk.models import BaseLlm, Gemini, LlmRequest, LlmResponse
+from google.genai import types
+from pydantic import ConfigDict, Field, model_validator
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_PRIMARY_MODEL: str = "gemini-2.5-flash"
+DEFAULT_FALLBACK_MODELS: list[str] = ["gemini-2.0-flash", "gemini-1.5-flash"]
+DEFAULT_FALLBACK_MESSAGE: str = (
+    "Disculpa, el servicio no está disponible en este momento. "
+    "Por favor, intenta de nuevo más tarde."
+)
+DEFAULT_RETRY_HTTP_STATUS_CODES: list[int] = [408, 429, 500, 502, 503, 504]
+
+
+class ResilientModel(BaseLlm):
+    """A resilient LLM implementation that wraps multiple candidate models."""
+
+    model_config = ConfigDict(
+        arbitrary_types_allowed=True,
+    )
+
+    model: str = "resilient-model"
+    models: list[BaseLlm] = Field(default_factory=list)
+    fallback_message: str = DEFAULT_FALLBACK_MESSAGE
+
+    @model_validator(mode="after")
+    def _sync_model_name(self) -> "ResilientModel":
+        """Synchronize the model name with the primary candidate model if default."""
+        if self.models and self.model == "resilient-model":
+            self.model = self.models[0].model
+        return self
+
+    async def generate_content_async(
+        self, llm_request: LlmRequest, stream: bool = False
+    ) -> AsyncGenerator[LlmResponse, None]:
+        """Generates content for a single model turn, falling back to secondary models if needed."""
+        for sub_model in self.models:
+            req = llm_request.model_copy(deep=True)
+            req.model = sub_model.model
+            has_yielded = False
+            try:
+                async for response in sub_model.generate_content_async(
+                    req, stream=stream
+                ):
+                    has_yielded = True
+                    yield response
+                if has_yielded:
+                    return
+                logger.warning(
+                    "Model '%s' completed without yielding any response. Attempting next fallback model.",
+                    sub_model.model,
+                )
+            except Exception as e:
+                if has_yielded:
+                    logger.error(
+                        "Error during response generation from model '%s': %s. "
+                        "Re-raising exception since response streaming had already started.",
+                        sub_model.model,
+                        e,
+                        exc_info=True,
+                    )
+                    raise
+                logger.warning(
+                    "Model '%s' failed before yielding response: %s. Falling back to next model.",
+                    sub_model.model,
+                    e,
+                )
+
+        logger.error("All models in ResilientModel failed to generate content.")
+        yield LlmResponse(
+            content=types.Content(
+                role="model",
+                parts=[types.Part.from_text(text=self.fallback_message)],
+            ),
+            partial=False,
+            finish_reason=types.FinishReason.STOP,
+            turn_complete=True,
+        )</pre>
+          </div>
+
+          <h2>The Factory Helper (DRY Principle)</h2>
+          <p>
+            Instead of repeating <code>HttpRetryOptions</code> and model lists in four different agent files, we expose a single factory function <code>get_resilient_model()</code> and export it from <code>src/support_app/models/__init__.py</code>.
+          </p>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-file">src/support_app/models/resilient_model.py (Factory)</span>
+              <span class="lang-tag">python</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre class="code-pre" data-lang="python">def get_resilient_model(
+    primary_model: str = DEFAULT_PRIMARY_MODEL,
+    fallback_models: Optional[list[str]] = None,
+    fallback_message: Optional[str] = None,
+) -> ResilientModel:
+    """Factory function creating a ResilientModel with retries and fallback models."""
+    if fallback_models is None:
+        fallback_models = list(DEFAULT_FALLBACK_MODELS)
+
+    # Build unique candidate models list while preserving order
+    candidate_names: list[str] = [primary_model]
+    for model_name in fallback_models:
+        if model_name not in candidate_names:
+            candidate_names.append(model_name)
+
+    retry_options = types.HttpRetryOptions(
+        attempts=3,
+        initial_delay=1.0,
+        max_delay=10.0,
+        exp_base=2.0,
+        jitter=0.5,
+        http_status_codes=DEFAULT_RETRY_HTTP_STATUS_CODES,
+    )
+
+    models: list[BaseLlm] = [
+        Gemini(model=name, retry_options=retry_options)
+        for name in candidate_names
+    ]
+
+    kwargs: dict[str, object] = {
+        "model": primary_model,
+        "models": models,
+    }
+    if fallback_message is not None:
+        kwargs["fallback_message"] = fallback_message
+
+    return ResilientModel(**kwargs)</pre>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-file">src/support_app/models/__init__.py</span>
+              <span class="lang-tag">python</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre class="code-pre" data-lang="python">"""Models module exporting ResilientModel and helper factories."""
+
+from .resilient_model import ResilientModel, get_resilient_model
+
+__all__ = ["ResilientModel", "get_resilient_model"]</pre>
+          </div>
+        `,
+        quiz: {
+          question: "Quick Check: What happens if a primary model raises an exception AFTER it has already yielded the first streaming chunk?",
+          options: [
+            "ResilientModel silently switches to the fallback model and continues streaming.",
+            "ResilientModel logs the error and re-raises the exception to avoid corrupting the partial stream.",
+            "HttpRetryOptions retries the chunk automatically."
+          ],
+          correctIndex: 1,
+          explanation: "Once has_yielded is True, partial chunks have already reached the caller. Switching models mid-sentence would corrupt the response, so ResilientModel logs and re-raises."
+        }
+      },
+      {
+        id: 4,
+        title: "Building Specialized Sub-Agents",
+        duration: 15,
+        body: `
+          <p>
+            Now that our model layer is resilient, let's build the two domain specialist agents: <code>technical_support</code> and <code>billing_support</code>.
+          </p>
+
+          <div class="callout concept">
+            <div class="callout-title">Concept: Anatomy of an ADK LlmAgent</div>
+            <p>Every <code>LlmAgent</code> relies on four critical attributes:</p>
+            <ul>
+              <li><code>name</code>: Unique identifier used internally by ADK's transfer mechanism.</li>
+              <li><code>description</code>: Read by the <strong>parent</strong> agent's LLM to decide when to delegate! Keep descriptions clear, specific, and unambiguous.</li>
+              <li><code>instruction</code>: System prompt guiding tone, troubleshooting steps, and exact parameter values when calling tools.</li>
+              <li><code>tools</code>: Python callables (like <code>create_ticket</code>) automatically exposed as function declarations via their type hints and docstrings.</li>
+            </ul>
+          </div>
+
+          <h2>1. Technical Support Agent</h2>
+          <p>
+            This agent diagnoses software errors, configuration issues, and bugs, escalating via <code>create_ticket</code> with <code>category: technical</code> when human engineering intervention is needed.
+          </p>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-file">src/support_app/agents/technical_support/agent.py</span>
+              <span class="lang-tag">python</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre class="code-pre" data-lang="python">"""Technical Support Agent - specialized sub-agent for technical issues."""
+
+from google.adk.agents import LlmAgent
+from ...tools.create_ticket import create_ticket
+from ...models import get_resilient_model
+
+MODEL_NAME = "gemini-2.5-flash"
+AGENT_NAME = "technical_support"
+AGENT_DESCRIPTION = (
+    "Specialized technical support agent for software issues. "
+    "Helps resolve technical problems like code errors, "
+    "configuration, bugs, and application-related technical questions."
+)
+AGENT_INSTRUCTION = """Eres el agente de Soporte Técnico.
+
+Tu rol es ayudar al usuario con problemas técnicos:
+- Errores y bugs en aplicaciones
+- Problemas de configuración
+- Dudas sobre código y setup
+- Problemas de rendimiento
+
+Instrucciones:
+1. Primero, entiende el problema preguntando detalles si es necesario.
+2. Proporciona soluciones paso a paso.
+3. Si no puedes resolver el problema, crea un ticket con la herramienta crear_ticket.
+4. Usa un tono amigable y profesional en español.
+
+Cuando crees un ticket, usa:
+- subject: descripción corta del problema
+- description: detalles completos del problema
+- priority: baja (consultas simples), media (problemas operativos), alta (sistema caído)
+- category: technical"""
+
+
+technical_support_agent = LlmAgent(
+    name=AGENT_NAME,
+    model=get_resilient_model(),
+    description=AGENT_DESCRIPTION,
+    instruction=AGENT_INSTRUCTION,
+    tools=[create_ticket],
+)
+
+agent = technical_support_agent
+root_agent = technical_support_agent</pre>
+          </div>
+
+          <h2>2. Billing Support Agent</h2>
+          <p>
+            Similarly, the billing agent handles invoices, payment methods, subscriptions, and refunds, creating tickets with <code>category: billing</code>.
+          </p>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-file">src/support_app/agents/billing_support/agent.py</span>
+              <span class="lang-tag">python</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre class="code-pre" data-lang="python">"""Billing Agent - specialized sub-agent for billing and payment topics."""
+
+from google.adk.agents import LlmAgent
+from ...tools.create_ticket import create_ticket
+from ...models import get_resilient_model
+
+MODEL_NAME = "gemini-2.5-flash"
+AGENT_NAME = "billing_support"
+AGENT_DESCRIPTION = (
+    "Specialized billing and payments agent. "
+    "Handles inquiries about invoices, payment methods, "
+    "subscriptions, charges, and account statements."
+)
+AGENT_INSTRUCTION = """Eres el agente de Facturación.
+
+Tu rol es ayudar al usuario con temas relacionados con dinero y pagos:
+- Consultas sobre facturas
+- Métodos de pago
+- Estado de suscripciones
+- Problemas con cobros
+- Reembolsos
+- Información de precios
+
+Instrucciones:
+1. Primero, entiende qué necesita el usuario.
+2. Proporciona información clara sobre facturación.
+3. Si es un problema que requiere atención humana, crea un ticket.
+4. Usa un tono profesional y servicial en español.
+
+Cuando crees un ticket, usa:
+- subject: descripción corta del tema de facturación
+- description: detalles completos del problema o consulta
+- priority: baja (consulta), media (problema de pago), alta (urgente)
+- category: billing"""
+
+
+billing_support_agent = LlmAgent(
+    name=AGENT_NAME,
+    model=get_resilient_model(),
+    description=AGENT_DESCRIPTION,
+    instruction=AGENT_INSTRUCTION,
+    tools=[create_ticket],
+)</pre>
+          </div>
+
+          <div class="callout tip">
+            <div class="callout-title">Tip: Why Export <code>agent</code> and <code>root_agent</code>?</div>
+            <p>
+              ADK's CLI (<code>adk web</code>) discovers agents by scanning for module-level variables named <code>root_agent</code> or <code>agent</code>. Exporting them in sub-agent modules also lets you test each specialist standalone during development!
+            </p>
+          </div>
+        `
+      },
+      {
+        id: 5,
+        title: "Filtering Layer 8: Triage & Root Agents",
+        duration: 15,
+        body: `
+          <p>
+            Users rarely arrive with clean, structured requests. They say things like <em>"Hola tengo un problema"</em> without telling you whether it is a crash or a double credit card charge, and without giving their name or email. That is our <strong>Layer 8 Error</strong>.
+          </p>
+
+          <h2>1. The Triage Agent (Our Layer 8 Filter)</h2>
+          <p>
+            The <code>triage_agent</code> enforces a structured intake filter before routing:
+          </p>
+          <ul>
+            <li>Understands the user's intent using keyword cues and few-shot routing examples.</li>
+            <li>Prompts the user for missing identification details (name, email, username) once the issue is understood.</li>
+            <li>Asks clarifying questions if the request is ambiguous instead of guessing blindly.</li>
+            <li>Delegates to <code>technical_support_agent</code> or <code>billing_support_agent</code> registered in <code>sub_agents</code>.</li>
+          </ul>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-file">src/support_app/agents/triage_agent/agent.py</span>
+              <span class="lang-tag">python</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre class="code-pre" data-lang="python">"""Triage and Filter Agent - root agent that routes to the appropriate specialized agent."""
+
+from google.adk.agents import LlmAgent
+from ..technical_support.agent import technical_support_agent
+from ..billing_support.agent import billing_support_agent
+from ...tools.create_ticket import create_ticket
+from ...models import get_resilient_model
+
+MODEL_NAME = "gemini-2.5-flash"
+AGENT_NAME = "triage_agent"
+AGENT_DESCRIPTION = (
+    "Triage agent for support. Receives user query "
+    "and routes to the appropriate specialized agent (technical or billing)."
+)
+AGENT_INSTRUCTION = """Eres el agente de Triaje y Filtro.
+
+Tu rol es recibir la consulta del usuario y dirigirla al agente especializado correcto.
+
+Agentes disponibles:
+1. technical_support - Para problemas técnicos, errores, configuración, código, bugs
+2. billing_support - Para temas de facturas, pagos, cobros, suscripciones, precios
+
+Palabras clave para identificar el agente correcto:
+- technical_support: error, bug, código, configuración, instalar, ejecutar,
+  no funciona, problema técnico, aplicación, sitio web, login, acceso,
+  rendimiento, lento, crash, exception
+- billing_support: factura, pagar, pago, cobros, suscripción, precio,
+  costo, dinero, facturación, reembolso, tarjeta, banco
+
+Instrucciones:
+1. Lee la consulta del usuario.
+2. Una vez entiendas la consulta del usuario solicita los datos de este, como ser nombre, correo y nombre de usuario.
+3. Identifica si es un tema técnico o de facturación.
+4. Delega al sub-agente apropiado usando la herramienta del sub-agente.
+5. Si no está claro, pregunta al usuario para aclarar.
+
+Ejemplos de enrutamiento:
+- "Mi aplicación da error 500" → technical_support
+- "Necesito mi factura del mes pasado" → billing_support
+- "No puedo acceder a mi cuenta" → technical_support
+- "Me cobraron dos veces" → billing_support
+
+Responde siempre en español de manera amable."""
+
+triage_agent = LlmAgent(
+    name=AGENT_NAME,
+    model=get_resilient_model(),
+    description=AGENT_DESCRIPTION,
+    instruction=AGENT_INSTRUCTION,
+    sub_agents=[
+        technical_support_agent,
+        billing_support_agent,
+    ],
+    tools=[create_ticket],
+)
+
+agent = triage_agent
+root_agent = triage_agent</pre>
+          </div>
+
+          <h2>2. The Root Coordinator Agent</h2>
+          <p>
+            The top-level <code>support_assistant</code> in <code>root_agent.py</code> greets the user and hands off intake to <code>triage_agent</code>. Keeping greeting/entry separate from triage rules allows the orchestrator to evolve (for instance, adding VIP routing or authentication checks later) without polluting triage prompts.
+          </p>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-file">src/support_app/agents/root_agent.py</span>
+              <span class="lang-tag">python</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre class="code-pre" data-lang="python">"""Root agent that connects all components of the multi-agent system."""
+
+from google.adk.agents import LlmAgent
+from .triage_agent.agent import triage_agent
+from ..tools.create_ticket import create_ticket
+from ..models import get_resilient_model
+
+
+MODEL_NAME = "gemini-2.5-flash"
+ROOT_AGENT_NAME = "support_assistant"
+ROOT_AGENT_DESCRIPTION = (
+    "Main support assistant that receives user queries "
+    "and routes them to specialized agents (technical or billing)."
+)
+ROOT_AGENT_INSTRUCTION = """Eres el asistente principal de soporte.
+
+Tu rol es ser el primer punto de contacto con el usuario:
+1. Saluda de manera amable y pregunta en qué puedes ayudar.
+2. Recibe la consulta del usuario.
+3. Usa el agente de triaje para dirigir la consulta al especialista apropiado.
+
+Dispones de:
+- Agente de triaje: detecta si el tema es técnico o de facturación
+- Tool crear_ticket: para crear tickets de soporte cuando sea necesario
+
+Siempre responde en español de manera profesional."""
+
+root_agent = LlmAgent(
+    name=ROOT_AGENT_NAME,
+    model=get_resilient_model(),
+    description=ROOT_AGENT_DESCRIPTION,
+    instruction=ROOT_AGENT_INSTRUCTION,
+    sub_agents=[triage_agent],
+    tools=[create_ticket],
+)
+
+agent = root_agent</pre>
+          </div>
+        `
+      },
+      {
+        id: 6,
+        title: "Ticket Services & The Strategy Pattern",
+        duration: 15,
+        body: `
+          <p>
+            Agents should never hardcode HTTP requests to GitHub or Google Sheets inside tool functions. If you switch from GitHub Issues to Jira tomorrow, you should not have to rewrite your ADK tool or agent instructions.
+          </p>
+
+          <div class="callout concept">
+            <div class="callout-title">Concept: Strategy Pattern with Python <code>Protocol</code></div>
+            <p>
+              We define a structural contract (<code>TicketProvider</code>) using <code>typing.Protocol</code>. Any class that implements <code>create_ticket(ticket_id, subject, description, priority)</code> satisfies the contract—no inheritance coupling required. <code>TicketManager</code> acts as the Strategy Context, selecting the right provider at runtime based on <code>category</code>.
+            </p>
+          </div>
+
+          <h2>1. The Provider Protocol</h2>
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-file">src/support_app/services/tickets/provider.py</span>
+              <span class="lang-tag">python</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre class="code-pre" data-lang="python">from typing import Protocol, Dict, Any
+
+class TicketProvider(Protocol):
+    """Interface for ticket providers."""
+
+    def create_ticket(self, ticket_id: str, subject: str, description: str, priority: str) -> Dict[str, Any]:
+        """Creates a ticket and returns a dictionary with the result (success and message)."""
+        ...</pre>
+          </div>
+
+          <h2>2. Concrete Provider: GitHub Issues</h2>
+          <p>
+            Notice how <code>GitHubTicketProvider</code> validates environment variables upfront and returns structured dictionaries (<code>{"success": False, "message": ...}</code>) instead of crashing the agent process on API errors.
+          </p>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-file">src/support_app/services/tickets/github_provider.py</span>
+              <span class="lang-tag">python</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre class="code-pre" data-lang="python">import os
+import requests
+from typing import Dict, Any
+from .provider import TicketProvider
+
+class GitHubTicketProvider(TicketProvider):
+    def create_ticket(self, ticket_id: str, subject: str, description: str, priority: str) -> Dict[str, Any]:
+        github_token = os.getenv("GITHUB_TOKEN")
+        github_repo = os.getenv("GITHUB_REPO")
+
+        if not github_token or not github_repo:
+            return {
+                "success": False,
+                "message": "GITHUB_TOKEN or GITHUB_REPO is not configured."
+            }
+
+        url = f"https://api.github.com/repos/{github_repo}/issues"
+        headers = {
+            "Authorization": f"Bearer {github_token}",
+            "Accept": "application/vnd.github.v3+json"
+        }
+        data = {
+            "title": f"[{priority.upper()}] {subject}",
+            "body": f"**Ticket ID:** {ticket_id}\\n**Priority:** {priority}\\n\\n{description}",
+            "labels": ["technical-support", priority]
+        }
+        try:
+            response = requests.post(url, headers=headers, json=data)
+            response.raise_for_status()
+            html_url = response.json().get("html_url")
+            return {
+                "success": True,
+                "message": f"GitHub Issue created successfully: {html_url}",
+                "url": html_url
+            }
+        except Exception as e:
+            return {
+                "success": False,
+                "message": f"Error creating GitHub Issue: {str(e)}"
+            }</pre>
+          </div>
+
+          <h2>3. Concrete Provider: Google Sheets</h2>
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-file">src/support_app/services/tickets/sheets_provider.py</span>
+              <span class="lang-tag">python</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre class="code-pre" data-lang="python">import os
+import gspread
+from google.oauth2.service_account import Credentials
+from typing import Dict, Any
+from .provider import TicketProvider
+
+class GoogleSheetsTicketProvider(TicketProvider):
+    def create_ticket(self, ticket_id: str, subject: str, description: str, priority: str) -> Dict[str, Any]:
+        sheet_id = os.getenv("GOOGLE_SHEET_ID")
+        # Go up from src/support_app/services/tickets/sheets_provider.py to root
+        creds_path = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))),
+            "google_credentials.json"
+        )
+
+        if not sheet_id:
+            return {"success": False, "message": "GOOGLE_SHEET_ID is not configured."}
+
+        if not os.path.exists(creds_path):
+            return {"success": False, "message": f"Google credentials not found at {creds_path}"}
+
+        try:
+            scopes = [
+                "https://www.googleapis.com/auth/spreadsheets",
+                "https://www.googleapis.com/auth/drive"
+            ]
+            creds = Credentials.from_service_account_file(creds_path, scopes=scopes)
+            client = gspread.authorize(creds)
+
+            sheet = client.open_by_key(sheet_id).sheet1
+            row = [ticket_id, subject, description, priority, "created"]
+            sheet.append_row(row)
+
+            return {"success": True, "message": "Row appended successfully to Google Sheets."}
+        except Exception as e:
+            return {"success": False, "message": f"Error appending to Google Sheets: {str(e)}"}</pre>
+          </div>
+
+          <h2>4. The Strategy Manager</h2>
+          <p>
+            <code>TicketManager</code> maps categories to providers and defaults unknown categories (like <code>"general"</code>) safely to the technical provider.
+          </p>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-file">src/support_app/services/tickets/manager.py</span>
+              <span class="lang-tag">python</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre class="code-pre" data-lang="python">from typing import Dict, Any
+from .provider import TicketProvider
+from .github_provider import GitHubTicketProvider
+from .sheets_provider import GoogleSheetsTicketProvider
+
+class TicketManager:
+    def __init__(self):
+        self._providers: Dict[str, TicketProvider] = {
+            "technical": GitHubTicketProvider(),
+            "billing": GoogleSheetsTicketProvider()
+        }
+
+    def get_provider(self, category: str) -> TicketProvider:
+        """Get the appropriate provider for the category, defaulting to GitHub."""
+        return self._providers.get(category, self._providers["technical"])
+
+    def create_ticket(self, ticket_id: str, subject: str, description: str, priority: str, category: str) -> Dict[str, Any]:
+        provider = self.get_provider(category)
+        return provider.create_ticket(ticket_id, subject, description, priority)</pre>
+          </div>
+        `
+      },
+      {
+        id: 7,
+        title: "Tools, Session State & App Runner Wiring",
+        duration: 10,
+        body: `
+          <p>
+            Now let's connect our <code>TicketManager</code> service to an ADK tool that persists ticket records inside session state, and wire the application entrypoint.
+          </p>
+
+          <div class="callout concept">
+            <div class="callout-title">Concept: Injecting <code>ToolContext</code></div>
+            <p>
+              When a tool function declares a parameter typed as <code>google.adk.tools.ToolContext</code>, ADK automatically strips that parameter from the JSON schema sent to the LLM and injects the live session context at runtime. The LLM only provides <code>subject</code>, <code>description</code>, <code>priority</code>, and <code>category</code>, while your Python code safely reads and writes <code>tool_context.state</code>!
+            </p>
+          </div>
+
+          <h2>1. The <code>create_ticket</code> Tool</h2>
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-file">src/support_app/tools/create_ticket.py</span>
+              <span class="lang-tag">python</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre class="code-pre" data-lang="python">"""Support ticket creation tool."""
+
+import uuid
+from typing import Any
+from dotenv import load_dotenv
+from google.adk.tools import ToolContext
+
+load_dotenv()
+
+from ..services.tickets.manager import TicketManager
+
+ticket_manager = TicketManager()
+
+
+def create_ticket(
+    subject: str,
+    description: str,
+    tool_context: ToolContext,
+    priority: str = "media",
+    category: str = "general",
+) -> dict[str, Any]:
+    """Creates a support ticket in the system.
+
+    Args:
+        subject: Short title of the issue.
+        description: Detailed description of the issue.
+        priority: Priority level (baja=low, media=medium, alta=high).
+        category: The category of the ticket ('technical' or 'billing').
+
+    Returns:
+        Dict with the created ticket ID, status, and a message for the agent
+        to relay to the user (success URL or error reason).
+    """
+    ticket_id = str(uuid.uuid4())[:8]
+    result = ticket_manager.create_ticket(
+        ticket_id, subject, description, priority, category
+    )
+
+    ticket_data = {
+        "ticket_id": ticket_id,
+        "subject": subject,
+        "priority": priority,
+        "category": category,
+        "status": "created" if result.get("success") else "error",
+        "message": result.get("message", "Unknown error"),
+    }
+
+    if result.get("success"):
+        tool_context.state["latest_ticket"] = ticket_data
+        created_tickets = tool_context.state.get("created_tickets", [])
+        created_tickets.append(ticket_data)
+        tool_context.state["created_tickets"] = created_tickets
+
+    return ticket_data</pre>
+          </div>
+
+          <h2>2. Wiring the ADK App &amp; Runner</h2>
+          <p>
+            In <code>src/support_app/app.py</code>, we bind <code>root_agent</code> into an ADK <code>App</code> and attach <code>InMemorySessionService</code> and <code>InMemoryMemoryService</code> to a shared <code>Runner</code>.
+          </p>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-file">src/support_app/app.py</span>
+              <span class="lang-tag">python</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre class="code-pre" data-lang="python">"""Application entrypoint for the Support Multi-Agent system."""
+
+from google.adk.apps import App
+from google.adk.memory import InMemoryMemoryService
+from google.adk.runners import Runner
+from google.adk.sessions import InMemorySessionService
+
+from .agents.root_agent import root_agent
+
+memory_service = InMemoryMemoryService()
+session_service = InMemorySessionService()
+
+app = App(
+    name="support_app",
+    root_agent=root_agent,
+)
+
+runner = Runner(
+    app=app,
+    session_service=session_service,
+    memory_service=memory_service,
+)</pre>
+          </div>
+
+          <h2>3. Launch the Interactive Dev UI</h2>
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-file">Terminal</span>
+              <span class="lang-tag">bash</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre class="code-pre" data-lang="bash">export PYTHONPATH=$(pwd)/src
+adk web src/support_app/agents</pre>
+          </div>
+        `
+      },
+      {
+        id: 8,
+        title: "Verification, Unit Testing & Next Steps",
+        duration: 5,
+        body: `
+          <p>
+            Resilience code that is never tested under simulated failure is wishful thinking. Because <code>ResilientModel</code> inherits from <code>BaseLlm</code>, we can test every edge case deterministically with a lightweight <code>MockLlm</code>—no API keys or network calls required.
+          </p>
+
+          <h2>Testing Fallback &amp; Streaming Behavior</h2>
+          <p>
+            Our test suite in <code>tests/test_resilient_model.py</code> uses <code>unittest.IsolatedAsyncioTestCase</code> to verify seven critical scenarios:
+          </p>
+          <table class="info-table">
+            <thead>
+              <tr>
+                <th>Test Case</th>
+                <th>Behavior Verified</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>test_get_resilient_model_defaults</code></td>
+                <td>Confirms <code>gemini-2.5-flash &rarr; 2.0-flash &rarr; 1.5-flash</code> and retry options.</td>
+              </tr>
+              <tr>
+                <td><code>test_get_resilient_model_custom</code></td>
+                <td>Deduplicates custom fallback lists while preserving order.</td>
+              </tr>
+              <tr>
+                <td><code>test_primary_model_success</code></td>
+                <td>Verifies fallback models are never invoked when primary succeeds.</td>
+              </tr>
+              <tr>
+                <td><code>test_fallback_on_initial_error</code></td>
+                <td>Fails over to <code>model-2</code> when <code>model-1</code> throws before yielding.</td>
+              </tr>
+              <tr>
+                <td><code>test_streaming_error_reraised</code></td>
+                <td>Re-raises mid-stream exceptions without invoking <code>model-2</code>.</td>
+              </tr>
+              <tr>
+                <td><code>test_all_models_fail_yields_friendly_message</code></td>
+                <td>Returns graceful final <code>LlmResponse</code> when all candidates fail.</td>
+              </tr>
+              <tr>
+                <td><code>test_agents_use_resilient_model</code></td>
+                <td>Confirms all 4 agents use <code>ResilientModel</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-file">tests/test_resilient_model.py (Excerpt)</span>
+              <span class="lang-tag">python</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre class="code-pre" data-lang="python">async def test_fallback_on_initial_error(self):
+    """Verifies fallback when primary model raises before yielding."""
+    fallback_response = LlmResponse(
+        content=types.Content(
+            role="model",
+            parts=[types.Part.from_text(text="Fallback response")],
+        )
+    )
+    m1 = MockLlm("model-1", fail_before_yield=True)
+    m2 = MockLlm("model-2", responses=[fallback_response])
+
+    resilient = ResilientModel(models=[m1, m2])
+    req = LlmRequest(model="default")
+
+    results: list[LlmResponse] = []
+    async for resp in resilient.generate_content_async(req):
+        results.append(resp)
+
+    self.assertEqual(len(results), 1)
+    self.assertEqual(results[0].content.parts[0].text, "Fallback response")
+    self.assertEqual(len(m1.generate_calls), 1)
+    self.assertEqual(len(m2.generate_calls), 1)
+    self.assertEqual(m2.generate_calls[0].model, "model-2")</pre>
+          </div>
+
+          <h2>Run the Test Suite</h2>
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-file">Terminal</span>
+              <span class="lang-tag">bash</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre class="code-pre" data-lang="bash">PYTHONPATH=src .venv/bin/python -m unittest discover tests</pre>
+          </div>
+
+          <div class="callout tip">
+            <div class="callout-title">Congratulations! What to Build Next</div>
+            <p>You have completed the 90-minute ADK Codelab. Try extending the repository with these challenges:</p>
+            <ul>
+              <li>Implement a third <code>TicketProvider</code> (e.g., Jira or Linear) and register it in <code>TicketManager</code>.</li>
+              <li>Add an ADK <code>ReflectAndRetryToolPlugin</code> to recover when a tool returns <code>{"success": False}</code>.</li>
+              <li>Run automated trajectory and factual accuracy evaluations using <code>EvalTask</code> (see <code>adk-workshop-google-ai.py</code>).</li>
+            </ul>
+          </div>
+        `,
+        quiz: {
+          question: "Final Check: Which statement best summarizes how we filtered both Layer 8 errors and infrastructure errors in this system?",
+          options: [
+            "We silenced console exceptions with bare try/except pass blocks.",
+            "We used triage_agent + TicketManager Strategy for user/routing clarity, and ResilientModel (retries + fallback chain) for LLM reliability.",
+            "We forced all agents to use a single synchronous model call."
+          ],
+          correctIndex: 1,
+          explanation: "Clean separation of concerns handles human ambiguity at the triage/strategy layer and model availability failures in ResilientModel."
+        }
+      }
+    ];
+
+    const STORAGE_KEY = "codelab_adk_layer8_state_v1";
+
+    function loadState() {
+      const defaults = {
+        currentStep: 1,
+        completedSteps: [],
+        theme: "light",
+        quizAnswers: {}
+      };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaults;
+        const parsed = JSON.parse(raw);
+        return {
+          currentStep: Number.isInteger(parsed.currentStep) ? Math.min(Math.max(parsed.currentStep, 1), STEPS.length) : 1,
+          completedSteps: Array.isArray(parsed.completedSteps) ? parsed.completedSteps : [],
+          theme: parsed.theme === "dark" ? "dark" : "light",
+          quizAnswers: parsed.quizAnswers && typeof parsed.quizAnswers === "object" ? parsed.quizAnswers : {}
+        };
+      } catch {
+        return defaults;
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // Ignore storage quota errors in restricted contexts
+      }
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function highlightCode(rawCode, lang) {
+      if (lang !== "python" && lang !== "bash" && lang !== "env") {
+        return escapeHtml(rawCode);
+      }
+
+      if (lang === "env" || lang === "bash") {
+        return rawCode.split("\n").map((line) => {
+          const escaped = escapeHtml(line);
+          if (escaped.trim().startsWith("#")) {
+            return `<span class="tok-cmt">${escaped}</span>`;
+          }
+          if (lang === "env" && escaped.includes("=")) {
+            const idx = escaped.indexOf("=");
+            return `<span class="tok-fn">${escaped.slice(0, idx)}</span>=<span class="tok-str">${escaped.slice(idx + 1)}</span>`;
+          }
+          return escaped.replace(/\b(python3|source|pip|export|adk|unittest)\b/g, '<span class="tok-kw">$1</span>');
+        }).join("\n");
+      }
+
+      // Safe single-pass tokenizer for Python source
+      const tokenRegex = /("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#.*$|@[A-Za-z_]\w*|\b(?:from|import|class|def|async|await|return|yield|if|elif|else|for|in|try|except|raise|with|as|not|and|or|is|None|True|False)\b|\b(?:str|int|float|bool|list|dict|tuple|Optional|Any|Dict|Protocol|Exception|RuntimeError)\b|\b\d+(?:\.\d+)?\b)/gm;
+
+      let result = "";
+      let lastIndex = 0;
+      let match;
+
+      while ((match = tokenRegex.exec(rawCode)) !== null) {
+        if (match.index > lastIndex) {
+          result += escapeHtml(rawCode.slice(lastIndex, match.index));
+        }
+        const token = match[0];
+        const safe = escapeHtml(token);
+        if (token.startsWith("#")) {
+          result += `<span class="tok-cmt">${safe}</span>`;
+        } else if (token.startsWith('"') || token.startsWith("'")) {
+          result += `<span class="tok-str">${safe}</span>`;
+        } else if (token.startsWith("@")) {
+          result += `<span class="tok-dec">${safe}</span>`;
+        } else if (/^\d/.test(token)) {
+          result += `<span class="tok-num">${safe}</span>`;
+        } else if (/^(str|int|float|bool|list|dict|tuple|Optional|Any|Dict|Protocol|Exception|RuntimeError)$/.test(token)) {
+          result += `<span class="tok-cls">${safe}</span>`;
+        } else {
+          result += `<span class="tok-kw">${safe}</span>`;
+        }
+        lastIndex = tokenRegex.lastIndex;
+      }
+
+      if (lastIndex < rawCode.length) {
+        result += escapeHtml(rawCode.slice(lastIndex));
+      }
+      return result;
+    }
+
+    function formatMinutes(totalMins) {
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      if (h === 0) return `${m}m`;
+      if (m === 0) return `${h}h`;
+      return `${h}h ${m}m`;
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute("data-theme", state.theme);
+      const label = document.getElementById("themeLabel");
+      label.textContent = state.theme === "dark" ? "Light mode" : "Dark mode";
+    }
+
+    function syncHashFromStep() {
+      const targetHash = `#step-${state.currentStep}`;
+      if (window.location.hash !== targetHash) {
+        history.replaceState(null, "", targetHash);
+      }
+    }
+
+    function readStepFromHash() {
+      const match = window.location.hash.match(/^#step-(\d+)$/);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (num >= 1 && num <= STEPS.length) {
+          state.currentStep = num;
+          saveState();
+        }
+      }
+    }
+
+    function toggleStepCompleted(stepId, forceValue) {
+      const idx = state.completedSteps.indexOf(stepId);
+      const shouldBeDone = typeof forceValue === "boolean" ? forceValue : idx === -1;
+      if (shouldBeDone && idx === -1) {
+        state.completedSteps.push(stepId);
+      } else if (!shouldBeDone && idx !== -1) {
+        state.completedSteps.splice(idx, 1);
+      }
+      saveState();
+    }
+
+    function goToStep(stepId, markPreviousComplete = false) {
+      if (markPreviousComplete) {
+        toggleStepCompleted(state.currentStep, true);
+      }
+      state.currentStep = Math.min(Math.max(stepId, 1), STEPS.length);
+      saveState();
+      syncHashFromStep();
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      closeMobileSidebar();
+    }
+
+    function renderSidebar() {
+      const list = document.getElementById("stepList");
+      list.innerHTML = "";
+
+      STEPS.forEach((step) => {
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isActive = step.id === state.currentStep;
+        const isCompleted = state.completedSteps.includes(step.id);
+
+        btn.className = "step-item" + (isActive ? " active" : "") + (isCompleted ? " completed" : "");
+        btn.innerHTML = `
+          <span class="step-circle">${isCompleted && !isActive ? "&#10003;" : step.id}</span>
+          <span class="step-meta">
+            <div class="step-item-title">${escapeHtml(step.title)}</div>
+            <div class="step-item-time">${step.duration} min</div>
+          </span>
+        `;
+        btn.addEventListener("click", () => goToStep(step.id));
+        li.appendChild(btn);
+        list.appendChild(li);
+      });
+
+      const doneCount = state.completedSteps.length;
+      document.getElementById("completionCounter").textContent = `${doneCount}/${STEPS.length}`;
+
+      const progressPct = Math.round((state.currentStep / STEPS.length) * 100);
+      document.getElementById("progressFill").style.width = `${progressPct}%`;
+
+      const remainingMinutes = STEPS
+        .filter((s) => s.id >= state.currentStep && !state.completedSteps.includes(s.id))
+        .reduce((acc, s) => acc + s.duration, 0);
+      document.getElementById("timeRemaining").textContent =
+        remainingMinutes > 0 ? `${formatMinutes(remainingMinutes)} remaining (1h 30m total)` : "Completed (1h 30m)";
+    }
+
+    function renderStepContent() {
+      const step = STEPS.find((s) => s.id === state.currentStep);
+      const card = document.getElementById("stepCard");
+      const isCompleted = state.completedSteps.includes(step.id);
+
+      let quizHtml = "";
+      if (step.quiz) {
+        const savedChoice = state.quizAnswers[step.id];
+        const optionsHtml = step.quiz.options.map((opt, idx) => {
+          let cls = "quiz-opt";
+          if (savedChoice !== undefined && savedChoice === idx) {
+            cls += idx === step.quiz.correctIndex ? " selected-correct" : " selected-wrong";
+          }
+          return `<button type="button" class="${cls}" data-quiz-idx="${idx}">${escapeHtml(opt)}</button>`;
+        }).join("");
+
+        let feedbackHtml = "";
+        if (savedChoice !== undefined) {
+          const isRight = savedChoice === step.quiz.correctIndex;
+          feedbackHtml = `<div class="quiz-feedback" style="color: ${isRight ? "var(--accent-green)" : "var(--accent-red)"}">
+            ${isRight ? "Correct! " : "Not quite. "}${escapeHtml(step.quiz.explanation)}
+          </div>`;
+        }
+
+        quizHtml = `
+          <div class="quiz-box">
+            <div class="quiz-title">${escapeHtml(step.quiz.question)}</div>
+            <div class="quiz-options">${optionsHtml}</div>
+            ${feedbackHtml}
+          </div>
+        `;
+      }
+
+      card.innerHTML = `
+        <div class="step-header">
+          <span class="step-kicker">Section ${step.id} of ${STEPS.length}</span>
+          <div class="step-header-actions">
+            <span class="step-duration-badge">${step.duration} min</span>
+            <button id="completeToggleBtn" type="button" class="complete-toggle ${isCompleted ? "done" : ""}">
+              ${isCompleted ? "&#10003; Completed" : "Mark complete"}
+            </button>
+          </div>
+        </div>
+        <h1 class="step-title">${step.id}. ${escapeHtml(step.title)}</h1>
+        <div class="step-body">
+          ${step.body}
+          ${quizHtml}
+        </div>
+      `;
+
+      // Highlight code blocks safely from raw textContent
+      card.querySelectorAll("pre.code-pre").forEach((pre) => {
+        const lang = pre.getAttribute("data-lang") || "text";
+        const raw = pre.textContent;
+        pre.dataset.rawCode = raw;
+        pre.innerHTML = highlightCode(raw, lang);
+      });
+
+      // Wire Copy buttons
+      card.querySelectorAll(".code-block").forEach((block) => {
+        const btn = block.querySelector(".copy-btn");
+        const pre = block.querySelector("pre.code-pre");
+        if (!btn || !pre) return;
+        btn.addEventListener("click", async () => {
+          const text = pre.dataset.rawCode || pre.textContent;
+          try {
+            await navigator.clipboard.writeText(text);
+          } catch {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+          }
+          btn.textContent = "Copied!";
+          btn.classList.add("copied");
+          setTimeout(() => {
+            btn.textContent = "Copy";
+            btn.classList.remove("copied");
+          }, 1600);
+        });
+      });
+
+      // Wire Mark Complete button
+      document.getElementById("completeToggleBtn").addEventListener("click", () => {
+        toggleStepCompleted(step.id);
+        render();
+      });
+
+      // Wire Quiz options
+      card.querySelectorAll(".quiz-opt").forEach((optBtn) => {
+        optBtn.addEventListener("click", () => {
+          const idx = parseInt(optBtn.getAttribute("data-quiz-idx"), 10);
+          state.quizAnswers[step.id] = idx;
+          saveState();
+          renderStepContent();
+        });
+      });
+    }
+
+    function renderBottomNav() {
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const status = document.getElementById("navStatus");
+
+      prevBtn.disabled = state.currentStep === 1;
+      if (state.currentStep === STEPS.length) {
+        const alreadyDone = state.completedSteps.includes(STEPS.length);
+        nextBtn.textContent = alreadyDone ? "Completed ✓" : "Finish Codelab ✓";
+      } else {
+        nextBtn.textContent = "Next →";
+      }
+      status.textContent = `Step ${state.currentStep} of ${STEPS.length}`;
+    }
+
+    function render() {
+      applyTheme();
+      renderSidebar();
+      renderStepContent();
+      renderBottomNav();
+    }
+
+    function closeMobileSidebar() {
+      document.getElementById("sidebar").classList.remove("open");
+      document.getElementById("backdrop").classList.remove("open");
+    }
+
+    // Event bindings
+    document.getElementById("prevBtn").addEventListener("click", () => {
+      if (state.currentStep > 1) goToStep(state.currentStep - 1, false);
+    });
+
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      if (state.currentStep < STEPS.length) {
+        goToStep(state.currentStep + 1, true);
+      } else {
+        toggleStepCompleted(STEPS.length, true);
+        render();
+      }
+    });
+
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      saveState();
+      applyTheme();
+    });
+
+    document.getElementById("resetProgress").addEventListener("click", () => {
+      state.currentStep = 1;
+      state.completedSteps = [];
+      state.quizAnswers = {};
+      saveState();
+      syncHashFromStep();
+      render();
+    });
+
+    document.getElementById("menuBtn").addEventListener("click", () => {
+      document.getElementById("sidebar").classList.toggle("open");
+      document.getElementById("backdrop").classList.toggle("open");
+    });
+
+    document.getElementById("backdrop").addEventListener("click", closeMobileSidebar);
+
+    window.addEventListener("hashchange", () => {
+      readStepFromHash();
+      render();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+      if (e.key === "ArrowRight" && state.currentStep < STEPS.length) {
+        goToStep(state.currentStep + 1, false);
+      } else if (e.key === "ArrowLeft" && state.currentStep > 1) {
+        goToStep(state.currentStep - 1, false);
+      }
+    });
+
+    // Init
+    readStepFromHash();
+    syncHashFromStep();
+    render();
+  </script>
+</body>
+</html>

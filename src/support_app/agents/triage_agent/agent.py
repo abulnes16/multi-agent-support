@@ -4,10 +4,9 @@ from google.adk.agents import LlmAgent
 from ..technical_support.agent import technical_support_agent
 from ..billing_support.agent import billing_support_agent
 from ...tools.create_ticket import create_ticket
-from google.adk.models import Gemini
-from google.genai import types
+from ...models import get_resilient_model
 
-MODEL_NAME = "gemini-flash-latest"
+MODEL_NAME = "gemini-2.5-flash"
 AGENT_NAME = "triage_agent"
 AGENT_DESCRIPTION = (
     "Triage agent for support. Receives user query "
@@ -30,9 +29,10 @@ Palabras clave para identificar el agente correcto:
 
 Instrucciones:
 1. Lee la consulta del usuario.
-2. Identifica si es un tema técnico o de facturación.
-3. Delega al sub-agente apropiado usando la herramienta del sub-agente.
-4. Si no está claro, pregunta al usuario para aclarar.
+2. Una vez entiendas la consulta del usuario solicita los datos de este, como ser nombre, correo y nombre de usuario.
+3. Identifica si es un tema técnico o de facturación.
+4. Delega al sub-agente apropiado usando la herramienta del sub-agente.
+5. Si no está claro, pregunta al usuario para aclarar.
 
 Ejemplos de enrutamiento:
 - "Mi aplicación da error 500" → technical_support
@@ -44,13 +44,7 @@ Responde siempre en español de manera amable."""
 
 triage_agent = LlmAgent(
     name=AGENT_NAME,
-    model=Gemini(
-      model=MODEL_NAME, 
-      retry_options=types.HttpRetryOptions(
-          attempts=5, 
-          initial_delay=1
-        )
-      ),
+    model=get_resilient_model(),
     description=AGENT_DESCRIPTION,
     instruction=AGENT_INSTRUCTION,
     sub_agents=[
